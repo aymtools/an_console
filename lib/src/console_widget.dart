@@ -7,7 +7,7 @@ class _ConsoleWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final height = mediaQuery.size.height * 0.85;
-    return Container(
+    final content = Container(
       color: Colors.black54,
       child: Align(
         alignment: Alignment.bottomCenter,
@@ -17,7 +17,8 @@ class _ConsoleWidget extends StatelessWidget {
           child: Material(
             color: Theme.of(context).scaffoldBackgroundColor,
             elevation: 2.0,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(12)),
             clipBehavior: Clip.hardEdge,
             child: SafeArea(
               top: false,
@@ -37,6 +38,34 @@ class _ConsoleWidget extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    final dispatcher = AnConsole.instance._onBackPressedDispatcher;
+    if (!dispatcher._isCupertinoPlatform) {
+      return content;
+    }
+
+    final textDirection =
+        Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final dragAreaWidth = switch (textDirection) {
+      TextDirection.rtl => mediaQuery.padding.right,
+      TextDirection.ltr => mediaQuery.padding.left,
+    };
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        content,
+        PositionedDirectional(
+          start: 0.0,
+          width: max(dragAreaWidth, _OnBackPressedDispatcher._kBackGestureWidth),
+          top: 0.0,
+          bottom: 0.0,
+          child: Listener(
+            onPointerDown: dispatcher._handleEdgePointerDown,
+            behavior: HitTestBehavior.translucent,
+          ),
+        ),
+      ],
     );
   }
 }

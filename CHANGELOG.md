@@ -1,3 +1,9 @@
+## 1.4.0
+
+* Fix console back button handling and concurrent modification when iterating pop callbacks.
+* Support intercepting Android predictive back gestures in `_OnBackPressedDispatcher`.
+* Support iOS/macOS edge-swipe back gestures in the console overlay with Web compatibility.
+
 ## 1.3.2
 
 * Decouple Material dependency.

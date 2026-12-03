@@ -1,5 +1,17 @@
 part of 'console.dart';
 
+/// 注册到当前宿主 [ModalRoute] 的返回拦截条目。
+///
+/// 控制台打开期间将当前路由的 `popDisposition` 置为 [RoutePopDisposition.doNotPop]，
+/// 使底层路由（如 `PredictiveBackPageTransitionsBuilder` 或 `CupertinoPageRoute`）
+/// 禁用自身的预测性/侧滑返回手势，避免新版 Flutter 将手势同时分发给多个观察者时误弹出底层页面。
+class _ConsolePopEntry extends PopEntry<Object?> {
+  final ValueNotifier<bool> _canPopNotifier = ValueNotifier<bool>(false);
+
+  @override
+  ValueListenable<bool> get canPopNotifier => _canPopNotifier;
+}
+
 /// 控制台返回拦截分发器。
 ///
 /// 除常规的 [didPopRoute] 外，还负责协调：
@@ -17,6 +29,12 @@ class _OnBackPressedDispatcher with WidgetsBindingObserver {
 
   /// 标记当前是否正处于 Android 预测性返回手势流程中。
   bool _isPredictiveBackInProgress = false;
+
+  /// 当前已挂载控制台返回拦截条目的宿主路由，关闭控制台时用于精确注销。
+  ModalRoute<dynamic>? _attachedPopRoute;
+
+  /// 用于阻止底层宿主路由响应系统返回手势的 [PopEntry]。
+  final _ConsolePopEntry _consolePopEntry = _ConsolePopEntry();
 
   /// 标记是否已向 [GestureBinding.pointerRouter] 注册全局指针路由监听。
   bool _isPointerRouteAdded = false;
@@ -69,10 +87,53 @@ class _OnBackPressedDispatcher with WidgetsBindingObserver {
 
   _OnBackPressedDispatcher();
 
-  /// 统一同步 Android 预测性返回拦截状态与 Cupertino 边缘手势监听状态。
+  /// 统一同步宿主路由拦截条目、Android 预测性返回状态与 Cupertino 边缘手势监听状态。
   void _syncBackInterceptionState() {
+    _syncModalRoutePopBlocker();
     _syncFrameworkHandlesBack();
     _syncIosBackGestureListener();
+  }
+
+  /// 同步宿主当前顶层 [ModalRoute] 上的返回阻断条目状态。
+  void _syncModalRoutePopBlocker() {
+    if (_hasInterceptors) {
+      final navigator = AnConsole.instance._navigator;
+      if (navigator == null || !navigator.mounted) return;
+      final currentRoute = _getCurrentModalRoute(navigator);
+      if (currentRoute == null || currentRoute == _attachedPopRoute) {
+        return;
+      }
+      _detachModalRoutePopBlocker();
+      currentRoute.registerPopEntry(_consolePopEntry);
+      _attachedPopRoute = currentRoute;
+    } else {
+      _detachModalRoutePopBlocker();
+    }
+  }
+
+  /// 从此前挂载的宿主 [ModalRoute] 注销返回阻断条目。
+  void _detachModalRoutePopBlocker() {
+    final route = _attachedPopRoute;
+    if (route != null) {
+      _attachedPopRoute = null;
+      try {
+        route.unregisterPopEntry(_consolePopEntry);
+      } catch (_) {}
+    }
+  }
+
+  /// 获取指定 [NavigatorState] 当前位于栈顶的 [ModalRoute]。
+  ModalRoute<dynamic>? _getCurrentModalRoute(NavigatorState navigator) {
+    ModalRoute<dynamic>? currentRoute;
+    try {
+      navigator.popUntil((route) {
+        if (route is ModalRoute<dynamic>) {
+          currentRoute = route;
+        }
+        return true;
+      });
+    } catch (_) {}
+    return currentRoute;
   }
 
   /// 同步 Android 原生层“框架是否接管返回手势”的状态。

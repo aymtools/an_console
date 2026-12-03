@@ -1,17 +1,5 @@
 part of 'console.dart';
 
-/// 注册到当前宿主 [ModalRoute] 的返回拦截条目。
-///
-/// 控制台打开期间将当前路由的 `popDisposition` 置为 [RoutePopDisposition.doNotPop]，
-/// 使底层路由（如 `PredictiveBackPageTransitionsBuilder` 或 `CupertinoPageRoute`）
-/// 禁用自身的预测性/侧滑返回手势，避免新版 Flutter 将手势同时分发给多个观察者时误弹出底层页面。
-class _ConsolePopEntry extends PopEntry<Object?> {
-  final ValueNotifier<bool> _canPopNotifier = ValueNotifier<bool>(false);
-
-  @override
-  ValueListenable<bool> get canPopNotifier => _canPopNotifier;
-}
-
 /// 控制台返回拦截分发器。
 ///
 /// 除常规的 [didPopRoute] 外，还负责协调：
@@ -30,11 +18,8 @@ class _OnBackPressedDispatcher with WidgetsBindingObserver {
   /// 标记当前是否正处于 Android 预测性返回手势流程中。
   bool _isPredictiveBackInProgress = false;
 
-  /// 当前已挂载控制台返回拦截条目的宿主路由，关闭控制台时用于精确注销。
-  ModalRoute<dynamic>? _attachedPopRoute;
-
-  /// 用于阻止底层宿主路由响应系统返回手势的 [PopEntry]。
-  final _ConsolePopEntry _consolePopEntry = _ConsolePopEntry();
+  /// 当前已挂载到宿主路由的本地历史条目，用于在控制台打开期间禁用底层路由返回手势。
+  LocalHistoryEntry? _attachedLocalHistoryEntry;
 
   /// 标记是否已向 [GestureBinding.pointerRouter] 注册全局指针路由监听。
   bool _isPointerRouteAdded = false;
@@ -94,30 +79,46 @@ class _OnBackPressedDispatcher with WidgetsBindingObserver {
     _syncIosBackGestureListener();
   }
 
-  /// 同步宿主当前顶层 [ModalRoute] 上的返回阻断条目状态。
+  /// 同步宿主当前顶层 [ModalRoute] 上的本地历史条目。
+  ///
+  /// 控制台打开期间通过 `impliesAppBarDismissal: false` 的 [LocalHistoryEntry]
+  /// 使底层路由的 `willHandlePopInternally` 为 `true`（即 `popGestureEnabled == false`），
+  /// 从而避免新版 Flutter 将预测性返回或侧滑手势同时分发给多个观察者时误弹出底层页面；
+  /// 相比 `PopEntry`，`LocalHistoryEntry` 在 Flutter 3.22+ 各版本中签名完全兼容。
   void _syncModalRoutePopBlocker() {
     if (_hasInterceptors) {
+      if (_attachedLocalHistoryEntry != null) {
+        return;
+      }
       final navigator = AnConsole.instance._navigator;
       if (navigator == null || !navigator.mounted) return;
       final currentRoute = _getCurrentModalRoute(navigator);
-      if (currentRoute == null || currentRoute == _attachedPopRoute) {
+      if (currentRoute == null) {
         return;
       }
-      _detachModalRoutePopBlocker();
-      currentRoute.registerPopEntry(_consolePopEntry);
-      _attachedPopRoute = currentRoute;
+      late final LocalHistoryEntry entry;
+      entry = LocalHistoryEntry(
+        impliesAppBarDismissal: false,
+        onRemove: () {
+          if (identical(_attachedLocalHistoryEntry, entry)) {
+            _attachedLocalHistoryEntry = null;
+          }
+        },
+      );
+      currentRoute.addLocalHistoryEntry(entry);
+      _attachedLocalHistoryEntry = entry;
     } else {
       _detachModalRoutePopBlocker();
     }
   }
 
-  /// 从此前挂载的宿主 [ModalRoute] 注销返回阻断条目。
+  /// 从此前挂载的宿主 [ModalRoute] 移除本地历史条目。
   void _detachModalRoutePopBlocker() {
-    final route = _attachedPopRoute;
-    if (route != null) {
-      _attachedPopRoute = null;
+    final entry = _attachedLocalHistoryEntry;
+    if (entry != null) {
+      _attachedLocalHistoryEntry = null;
       try {
-        route.unregisterPopEntry(_consolePopEntry);
+        entry.remove();
       } catch (_) {}
     }
   }

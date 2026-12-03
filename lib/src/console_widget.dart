@@ -17,8 +17,7 @@ class _ConsoleWidget extends StatelessWidget {
           child: Material(
             color: Theme.of(context).scaffoldBackgroundColor,
             elevation: 2.0,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(12)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
             clipBehavior: Clip.hardEdge,
             child: SafeArea(
               top: false,
@@ -45,8 +44,7 @@ class _ConsoleWidget extends StatelessWidget {
       return content;
     }
 
-    final textDirection =
-        Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
     final dragAreaWidth = switch (textDirection) {
       TextDirection.rtl => mediaQuery.padding.right,
       TextDirection.ltr => mediaQuery.padding.left,
@@ -57,7 +55,8 @@ class _ConsoleWidget extends StatelessWidget {
         content,
         PositionedDirectional(
           start: 0.0,
-          width: max(dragAreaWidth, _OnBackPressedDispatcher._kBackGestureWidth),
+          width:
+              max(dragAreaWidth, _OnBackPressedDispatcher._kBackGestureWidth),
           top: 0.0,
           bottom: 0.0,
           child: Listener(

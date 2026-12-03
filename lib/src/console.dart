@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -10,9 +11,13 @@ import 'widget/change_notifier_builder.dart';
 import 'widget/draggable.dart';
 
 part 'console_floating.dart';
+
 part 'console_on_back_pressed.dart';
+
 part 'console_route.dart';
+
 part 'console_toast.dart';
+
 part 'console_widget.dart';
 
 /// 自定义控制台
@@ -312,9 +317,9 @@ class ConsoleOverlayController {
 
   Future<bool> _willPop() async {
     if (await _ConsoleRouteManager._instance._willPop()) {
-      callClose();
-      return false;
+      return true;
     }
+    callClose();
     return true;
   }
 

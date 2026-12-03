@@ -31,9 +31,9 @@ class _ConsoleRouteManager with ChangeNotifier {
     if (_routes.length > 1) {
       _routes.removeLast();
       notifyListeners();
-      return false;
+      return true;
     }
-    return true;
+    return false;
   }
 
   Future<T?> push<T>(String title, Widget content) {

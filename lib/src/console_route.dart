@@ -112,7 +112,7 @@ class _ConsoleRouteManager with ChangeNotifier {
       itemBuilder: (_, index) {
         final op = options.elementAt(index);
 
-        return ListTile(
+        return _ConsoleOptionTile(
           onTap: () {
             removeRoute(route);
             route.completer.complete((index: index, option: op));

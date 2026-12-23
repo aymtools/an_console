@@ -80,9 +80,13 @@ class _Consoles extends StatelessWidget {
           child: ChangeNotifierBuilder<_ConsoleRouteManager>(
             changeNotifier: _ConsoleRouteManager._instance,
             builder: (_, data, __) {
+              // 仅渲染最上层全屏页面及其上的弹窗/底部面板，避免下层页面透出
+              // 因此 _ConsoleRoutePageWidget 无需重复绘制不透明背景
+              final routes = data._routes;
+              final skipCount = routes.lastIndexWhere((e) => !e.opaque);
               return ConsoleTheatre(
-                skipCount: 0,
-                children: data._routes.map((e) => e._buildAndCache()).toList(),
+                skipCount: skipCount > 0 ? skipCount : 0,
+                children: routes.map((e) => e._buildAndCache()).toList(),
               );
             },
           ),
@@ -139,43 +143,37 @@ class _ConsoleRoutePageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-      ),
-      child: Column(
-        children: [
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 46),
-              child: DefaultTextStyle(
-                style: TextStyle(
-                    fontSize: 18,
-                    height: 1,
-                    color: Theme.of(context).textTheme.bodyMedium?.color),
-                child: SizedBox(
-                  height: 32,
-                  width: double.infinity,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: title,
-                  ),
+    return Column(
+      children: [
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 46),
+            child: DefaultTextStyle(
+              style: TextStyle(
+                  fontSize: 18,
+                  height: 1,
+                  color: Theme.of(context).textTheme.bodyMedium?.color),
+              child: SizedBox(
+                height: 32,
+                width: double.infinity,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: title,
                 ),
               ),
             ),
           ),
-          Container(
-            height: 0.5,
-            color: Theme.of(context).dividerColor,
-          ),
-          Expanded(
-            child: content,
-          ),
-        ],
-      ),
+        ),
+        Container(
+          height: 0.5,
+          color: Theme.of(context).dividerColor,
+        ),
+        Expanded(
+          child: content,
+        ),
+      ],
     );
   }
 }
@@ -513,7 +511,7 @@ class _OptionMultiSelectState<T> extends State<_OptionMultiSelect<T>> {
               itemCount: widget.options.length,
               itemBuilder: (_, index) {
                 final data = widget.options.elementAt(index);
-                return ListTile(
+                return _ConsoleOptionTile(
                   onTap: () {
                     if (selected.contains(data)) {
                       selected.remove(data);
@@ -545,6 +543,39 @@ class _OptionMultiSelectState<T> extends State<_OptionMultiSelect<T>> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ConsoleOptionTile extends StatelessWidget {
+  final Widget leading;
+  final Widget title;
+  final VoidCallback onTap;
+
+  const _ConsoleOptionTile({
+    required this.leading,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 16),
+              Expanded(child: title),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -5,11 +5,11 @@ import 'package:an_console/src/console.dart';
 
 import 'events.dart';
 import 'logfile/logs_file.dart'
-    if (dart.library.html) 'logfile/logs_file_web.dart'
+    if (dart.library.js_interop) 'logfile/logs_file_web.dart'
     if (dart.library.io) 'logfile/logs_file_io.dart';
 
 export 'logfile/logs_file.dart'
-    if (dart.library.html) 'logfile/logs_file_web.dart'
+    if (dart.library.js_interop) 'logfile/logs_file_web.dart'
     if (dart.library.io) 'logfile/logs_file_io.dart';
 
 String _logFiles = '';

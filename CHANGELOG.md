@@ -1,3 +1,7 @@
+## 1.4.1
+
+* Replace `dart.library.html` with `dart.library.js_interop` in conditional imports/exports of `logs_file.dart` for Web WASM compatibility.
+
 ## 1.4.0
 
 * Fix console back button handling and concurrent modification when iterating pop callbacks.
